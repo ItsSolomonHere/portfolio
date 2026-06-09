@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Solomon.OS — Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --os-bg:#0d0e14;
+  --os-panel:#13141f;
+  --os-win:#181926;
+  --os-border:#2a2c3e;
+  --os-accent:#7c6dfa;
+  --os-teal:#00c9a7;
+  --os-amber:#f5a623;
+  --os-red:#ff5f57;
+  --os-yellow:#ffbd2e;
+  --os-green:#28c940;
+  --os-text:#c8cce8;
+  --os-dim:#5a5e80;
+  --os-white:#e8eaf6;
+  --title-h:32px;
+  --dock-h:68px;
+}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Inter',sans-serif;background:var(--os-bg);color:var(--os-text);user-select:none;}
+
+/* ── CANVAS BACKGROUND ── */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ── MENUBAR ── */
+#menubar{
+  position:fixed;top:0;left:0;right:0;height:26px;z-index:200;
+  background:rgba(13,14,20,0.92);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--os-border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;font-size:12px;
+}
+.menu-left{display:flex;align-items:center;gap:18px;color:var(--os-text);}
+.menu-apple{font-family:'Syne',sans-serif;font-weight:800;color:var(--os-white);font-size:13px;letter-spacing:.02em;cursor:default;}
+.menu-apple span{color:var(--os-accent);}
+.menu-item{color:var(--os-dim);cursor:default;transition:color .15s;}
+.menu-item:hover{color:var(--os-white);}
+.menu-right{display:flex;align-items:center;gap:14px;color:var(--os-dim);font-family:'JetBrains Mono',monospace;font-size:11px;}
+#menu-clock{color:var(--os-white);}
+
+/* ── DESKTOP ICONS ── */
+#desktop{position:fixed;inset:0;z-index:1;padding:44px 16px 80px;}
+.desktop-icon{
+  position:absolute;display:flex;flex-direction:column;align-items:center;
+  gap:6px;cursor:pointer;padding:8px 6px;border-radius:10px;
+  transition:background .15s;width:78px;
+}
+.desktop-icon:hover{background:rgba(124,109,250,0.12);}
+.desktop-icon:active{background:rgba(124,109,250,0.22);}
+.icon-img{
+  width:52px;height:52px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-family:'JetBrains Mono',monospace;
+  box-shadow:0 4px 16px rgba(0,0,0,0.5);
+  transition:transform .15s;
+}
+.desktop-icon:hover .icon-img{transform:scale(1.08);}
+.icon-label{font-size:11px;color:var(--os-white);text-align:center;text-shadow:0 1px 4px rgba(0,0,0,0.8);line-height:1.2;font-weight:500;}
+
+/* ── WINDOWS ── */
+.os-window{
+  position:fixed;z-index:50;
+  background:var(--os-win);border:1px solid var(--os-border);
+  border-radius:12px;overflow:hidden;display:none;
+  box-shadow:0 24px 64px rgba(0,0,0,0.7);
+  min-width:360px;min-height:240px;
+  transition:box-shadow .2s;
+}
+.os-window.active{z-index:60;box-shadow:0 32px 80px rgba(0,0,0,0.85);}
+.os-window.open{display:flex;flex-direction:column;}
+
+.win-title{
+  height:var(--title-h);background:var(--os-panel);border-bottom:1px solid var(--os-border);
+  display:flex;align-items:center;padding:0 14px;gap:10px;
+  cursor:move;flex-shrink:0;
+}
+.win-btns{display:flex;gap:7px;}
+.win-btn{width:13px;height:13px;border-radius:50%;cursor:pointer;border:none;outline:none;transition:filter .15s;}
+.win-btn:hover{filter:brightness(1.3);}
+.win-close{background:var(--os-red);}
+.win-min{background:var(--os-yellow);}
+.win-max{background:var(--os-green);}
+.win-name{flex:1;text-align:center;font-size:12px;color:var(--os-dim);font-family:'JetBrains Mono',monospace;letter-spacing:.04em;}
+.win-icon-sm{font-size:14px;}
+
+.win-body{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:var(--os-border) transparent;
+}
+.win-body::-webkit-scrollbar{width:5px;}
+.win-body::-webkit-scrollbar-thumb{background:var(--os-border);border-radius:3px;}
+
+/* resize handle */
+.win-resize{position:absolute;bottom:0;right:0;width:18px;height:18px;cursor:nwse-resize;z-index:10;}
+.win-resize::after{
+  content:'';position:absolute;bottom:4px;right:4px;
+  width:8px;height:8px;border-right:2px solid var(--os-dim);border-bottom:2px solid var(--os-dim);
+  border-radius:1px;
+}
+
+/* ── WINDOW CONTENT ── */
+.wc{padding:24px;height:100%;}
+.wc h2{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--os-white);margin-bottom:6px;}
+.wc h3{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--os-white);margin-bottom:8px;}
+.wc p{font-size:.9rem;line-height:1.75;color:var(--os-text);}
+.accent{color:var(--os-accent);}
+.teal{color:var(--os-teal);}
+.dim-label{font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--os-dim);margin-bottom:4px;}
+.section-sep{width:36px;height:2px;background:var(--os-accent);margin:12px 0 20px;}
+
+/* ── TERMINAL TYPING ── */
+.terminal-output{
+  font-family:'JetBrains Mono',monospace;font-size:.8rem;
+  line-height:1.8;color:var(--os-teal);
+  background:rgba(0,0,0,0.3);border-radius:8px;padding:16px;
+  border:1px solid var(--os-border);
+}
+.t-prompt{color:var(--os-accent);}
+.t-cmd{color:var(--os-white);}
+.t-output{color:var(--os-text);}
+.t-cursor{display:inline-block;width:8px;height:14px;background:var(--os-accent);animation:blink 1s infinite;vertical-align:middle;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── ABOUT WINDOW ── */
+.about-grid{display:grid;grid-template-columns:140px 1fr;gap:24px;align-items:start;margin-bottom:24px;}
+.avatar-ring{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,var(--os-accent),var(--os-teal));padding:3px;}
+.avatar-inner{width:100%;height:100%;border-radius:50%;background:var(--os-panel);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:2.4rem;font-weight:800;color:var(--os-accent);}
+.tag-cloud{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
+.chip{font-family:'JetBrains Mono',monospace;font-size:.68rem;padding:4px 10px;border-radius:4px;border:1px solid var(--os-border);color:var(--os-dim);letter-spacing:.04em;transition:all .15s;}
+.chip:hover{border-color:var(--os-accent);color:var(--os-accent);}
+.chip.hi{border-color:var(--os-accent);color:var(--os-accent);}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px;}
+.stat-box{background:rgba(0,0,0,0.25);border:1px solid var(--os-border);border-radius:8px;padding:14px 12px;text-align:center;}
+.stat-n{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--os-white);}
+.stat-n span{color:var(--os-accent);}
+.stat-l{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--os-dim);letter-spacing:.06em;text-transform:uppercase;margin-top:4px;}
+.avail-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border:1px solid rgba(0,201,167,.35);border-radius:20px;margin-bottom:16px;}
+.avail-dot{width:7px;height:7px;border-radius:50%;background:var(--os-teal);animation:pulse 2s infinite;}
+.avail-txt{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--os-teal);letter-spacing:.08em;text-transform:uppercase;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── SKILLS WINDOW ── */
+.skill-groups{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.skill-group{background:rgba(0,0,0,.25);border:1px solid var(--os-border);border-radius:8px;padding:16px;transition:border-color .2s;}
+.skill-group:hover{border-color:var(--os-accent);}
+.sg-title{font-size:.75rem;font-weight:600;color:var(--os-white);margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.sg-icon{font-size:1rem;}
+.skill-bars{display:flex;flex-direction:column;gap:8px;}
+.sbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.sbar-name{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--os-text);min-width:100px;}
+.sbar-track{flex:1;height:4px;background:var(--os-border);border-radius:2px;overflow:hidden;}
+.sbar-fill{height:100%;background:linear-gradient(90deg,var(--os-accent),var(--os-teal));border-radius:2px;width:0%;transition:width 1s ease;}
+.sbar-pct{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--os-dim);min-width:28px;text-align:right;}
+
+/* ── EXPERIENCE WINDOW ── */
+.timeline{position:relative;padding-left:24px;}
+.timeline::before{content:'';position:absolute;left:6px;top:6px;bottom:0;width:1px;background:var(--os-border);}
+.exp-item{position:relative;margin-bottom:28px;}
+.exp-dot{position:absolute;left:-24px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--os-accent);box-shadow:0 0 10px rgba(124,109,250,.6);border:2px solid var(--os-win);}
+.exp-date{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--os-teal);margin-bottom:5px;letter-spacing:.06em;}
+.exp-role{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--os-white);margin-bottom:2px;}
+.exp-co{font-size:.82rem;color:var(--os-dim);margin-bottom:10px;}
+.exp-list{list-style:none;}
+.exp-list li{position:relative;padding-left:14px;font-size:.83rem;line-height:1.7;color:var(--os-text);margin-bottom:5px;}
+.exp-list li::before{content:'›';position:absolute;left:0;color:var(--os-accent);}
+
+/* ── PROJECTS WINDOW ── */
+.proj-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.proj-card{
+  background:rgba(0,0,0,.25);border:1px solid var(--os-border);
+  border-radius:10px;padding:20px;transition:all .2s;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+  cursor:default;
+}
+.proj-card:hover{border-color:var(--os-accent);background:rgba(124,109,250,.06);}
+.proj-num{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--os-dim);letter-spacing:.1em;margin-bottom:10px;}
+.proj-name{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;color:var(--os-white);margin-bottom:8px;}
+.proj-desc{font-size:.82rem;line-height:1.7;color:var(--os-text);margin-bottom:14px;}
+.stack-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.st{font-family:'JetBrains Mono',monospace;font-size:.62rem;padding:3px 8px;border:1px solid var(--os-border);color:var(--os-teal);border-radius:3px;}
+.proj-link{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--os-accent);text-decoration:none;letter-spacing:.06em;}
+.proj-link:hover{text-decoration:underline;}
+
+/* ── MEDIA WINDOW ── */
+.media-video{width:100%;border-radius:8px;background:#000;display:block;max-height:340px;object-fit:contain;}
+.media-controls{display:flex;align-items:center;gap:12px;padding:12px 0;flex-wrap:wrap;}
+.mc-btn{background:var(--os-accent);border:none;color:white;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:transform .15s;flex-shrink:0;}
+.mc-btn:hover{transform:scale(1.1);}
+.mc-progress{flex:1;height:4px;background:var(--os-border);border-radius:2px;cursor:pointer;position:relative;min-width:60px;}
+.mc-fill{height:100%;background:var(--os-accent);border-radius:2px;width:0%;transition:width .1s;}
+.mc-time{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--os-dim);white-space:nowrap;}
+.mc-vol{width:64px;accent-color:var(--os-accent);}
+
+/* ── CONTACT WINDOW ── */
+.contact-links{display:flex;flex-direction:column;gap:12px;}
+.clink{display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid var(--os-border);border-radius:8px;text-decoration:none;color:var(--os-text);transition:all .2s;cursor:pointer;}
+.clink:hover{border-color:var(--os-accent);color:var(--os-white);background:rgba(124,109,250,.06);}
+.clink-icon{width:36px;height:36px;background:rgba(0,0,0,.3);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.clink-sub{font-family:'JetBrains Mono',monospace;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--os-dim);display:block;margin-bottom:2px;}
+.clink-val{font-size:.88rem;color:var(--os-white);}
+.edu-block{margin-top:20px;background:rgba(0,0,0,.25);border:1px solid var(--os-border);border-radius:8px;padding:16px;}
+.edu-role{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:var(--os-white);margin-bottom:4px;}
+.edu-school{font-size:.82rem;color:var(--os-dim);margin-bottom:8px;}
+.edu-tags{display:flex;flex-wrap:wrap;gap:6px;}
+
+/* ── WELCOME BOOT SCREEN ── */
+#boot{
+  position:fixed;inset:0;z-index:999;background:#000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+}
+.boot-logo{font-family:'Syne',sans-serif;font-size:3.5rem;font-weight:800;color:white;letter-spacing:-.02em;}
+.boot-logo span{color:var(--os-accent);}
+.boot-sub{font-family:'JetBrains Mono',monospace;font-size:.9rem;color:rgba(255,255,255,.4);letter-spacing:.15em;}
+.boot-bar-wrap{width:240px;height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;}
+.boot-bar{height:100%;background:var(--os-accent);width:0%;transition:width 2.2s cubic-bezier(.4,0,.2,1);}
+.boot-status{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:rgba(255,255,255,.25);letter-spacing:.1em;}
+
+/* ── DOCK ── */
+#dock{
+  position:fixed;bottom:12px;left:50%;transform:translateX(-50%);
+  z-index:200;
+  background:rgba(16,17,28,0.85);backdrop-filter:blur(24px);
+  border:1px solid var(--os-border);border-radius:18px;
+  padding:8px 16px;display:flex;align-items:flex-end;gap:8px;
+}
+.dock-item{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  cursor:pointer;position:relative;transition:transform .2s;
+}
+.dock-item:hover{transform:translateY(-8px);}
+.dock-item:hover .dock-tooltip{opacity:1;transform:translateY(-6px);}
+.dock-icon{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;transition:transform .2s;
+  box-shadow:0 4px 12px rgba(0,0,0,.5);
+}
+.dock-dot{width:4px;height:4px;border-radius:50%;background:var(--os-accent);opacity:0;transition:opacity .2s;}
+.dock-item.running .dock-dot{opacity:1;}
+.dock-tooltip{
+  position:absolute;bottom:calc(100% + 10px);
+  background:rgba(0,0,0,.8);border:1px solid var(--os-border);
+  border-radius:6px;padding:4px 10px;
+  font-family:'JetBrains Mono',monospace;font-size:.68rem;
+  color:var(--os-white);white-space:nowrap;letter-spacing:.04em;
+  opacity:0;transition:opacity .15s,transform .15s;
+  transform:translateY(-2px);pointer-events:none;
+}
+.dock-sep{width:1px;height:40px;background:var(--os-border);margin:0 4px;align-self:center;}
+
+/* ── NOTIFICATION ── */
+#notif{
+  position:fixed;top:38px;right:16px;z-index:300;
+  background:var(--os-panel);border:1px solid var(--os-border);border-radius:12px;
+  padding:12px 16px;min-width:240px;
+  font-size:.82rem;color:var(--os-text);
+  transform:translateX(110%);transition:transform .3s cubic-bezier(.175,.885,.32,1.275);
+  backdrop-filter:blur(12px);
+}
+#notif.show{transform:translateX(0);}
+.notif-title{font-weight:600;color:var(--os-white);margin-bottom:3px;font-size:.83rem;}
+.notif-body{font-size:.78rem;color:var(--os-dim);}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:var(--os-border);border-radius:3px;}
+
+/* responsive fallback */
+@media(max-width:700px){
+  #dock{padding:6px 10px;gap:4px;}
+  .dock-icon{width:40px;height:40px;font-size:18px;}
+  .os-window{min-width:94vw!important;width:94vw!important;left:3vw!important;}
+}
+
+/* ── PREFERS REDUCED MOTION ── */
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;}
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+<div id="boot">
+  <div class="boot-logo">Solomon<span>.OS</span></div>
+  <div class="boot-sub">PORTFOLIO v2025</div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="boot-bar"></div></div>
+  <div class="boot-status" id="boot-status">Initializing...</div>
+</div>
+
+<!-- PARTICLE CANVAS -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- MENUBAR -->
+<div id="menubar">
+  <div class="menu-left">
+    <span class="menu-apple">Solomon<span>.OS</span></span>
+    <span class="menu-item">File</span>
+    <span class="menu-item">View</span>
+    <span class="menu-item">Window</span>
+    <span class="menu-item">Help</span>
+  </div>
+  <div class="menu-right">
+    <span>🔋 Nairobi, KE</span>
+    <span id="menu-clock">--:--</span>
+  </div>
+</div>
+
+<!-- DESKTOP ICONS -->
+<div id="desktop">
+  <div class="desktop-icon" style="top:60px;left:20px" onclick="openWindow('win-about')">
+    <div class="icon-img" style="background:linear-gradient(135deg,#7c6dfa,#a78bfa)">👨‍💻</div>
+    <div class="icon-label">About Me</div>
+  </div>
+  <div class="desktop-icon" style="top:170px;left:20px" onclick="openWindow('win-skills')">
+    <div class="icon-img" style="background:linear-gradient(135deg,#00c9a7,#0ea5e9)">⚡</div>
+    <div class="icon-label">Skills.json</div>
+  </div>
+  <div class="desktop-icon" style="top:280px;left:20px" onclick="openWindow('win-exp')">
+    <div class="icon-img" style="background:linear-gradient(135deg,#f5a623,#ef4444)">📋</div>
+    <div class="icon-label">Experience</div>
+  </div>
+  <div class="desktop-icon" style="top:390px;left:20px" onclick="openWindow('win-projects')">
+    <div class="icon-img" style="background:linear-gradient(135deg,#10b981,#06b6d4)">🚀</div>
+    <div class="icon-label">Projects</div>
+  </div>
+  <div class="desktop-icon" style="top:60px;left:110px" onclick="openWindow('win-media')">
+    <div class="icon-img" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)">🎬</div>
+    <div class="icon-label">Portfolio.mp4</div>
+  </div>
+  <div class="desktop-icon" style="top:170px;left:110px" onclick="openWindow('win-contact')">
+    <div class="icon-img" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">📬</div>
+    <div class="icon-label">Contact</div>
+  </div>
+  <div class="desktop-icon" style="top:280px;left:110px" onclick="openWindow('win-terminal')">
+    <div class="icon-img" style="background:linear-gradient(135deg,#374151,#111827)">💻</div>
+    <div class="icon-label">Terminal</div>
+  </div>
+</div>
+
+<!-- HINT TEXT (center desktop) -->
+<div id="desktop-hint" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:2;transition:opacity .4s;">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:.75rem;letter-spacing:.16em;color:rgba(90,94,128,.6);text-transform:uppercase;margin-bottom:8px;">Double-click or dock icons to open apps</div>
+  <div style="font-size:2rem;opacity:.12">🖥</div>
+</div>
+
+<!-- ─────────────── WINDOWS ─────────────── -->
+
+<!-- ABOUT WINDOW -->
+<div class="os-window" id="win-about" style="width:640px;height:520px;top:60px;left:200px;">
+  <div class="win-title" onmousedown="startDrag(event,'win-about')">
+    <div class="win-btns">
+      <div class="win-btn win-close" onclick="closeWindow('win-about')"></div>
+      <div class="win-btn win-min" onclick="minWindow('win-about')"></div>
+      <div class="win-btn win-max" onclick="maxWindow('win-about')"></div>
+    </div>
+    <div class="win-name"><span class="win-icon-sm">👨‍💻</span> About — Solomon Nyakwama Matogo</div>
+  </div>
+  <div class="win-body">
+    <div class="wc">
+      <div class="avail-pill"><div class="avail-dot"></div><span class="avail-txt">Available · 40hrs/wk · U.S. Time Zone</span></div>
+      <div class="about-grid">
+        <div>
+          <div class="avatar-ring"><div class="avatar-inner">SM</div></div>
+        </div>
+        <div>
+          <div class="dim-label">Identity</div>
+          <h2 style="margin-bottom:4px;">Solomon<br><span class="accent">Nyakwama Matogo</span></h2>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--os-teal);margin-bottom:12px;">Software Engineer · Full-Stack MERN</div>
+          <p>Technically sharp and customer-oriented engineer with a background spanning <strong style="color:var(--os-white)">enterprise financial systems</strong>, full-stack development, and B2B stakeholder management.</p>
+        </div>
+      </div>
+      <div class="section-sep"></div>
+      <p style="margin-bottom:16px;">Experienced in identity & access systems (JWT, OAuth, SSO, MFA), REST API development, and enterprise escalation workflows. Built payment platforms with M-Pesa OAuth and multi-role marketplace architectures from the ground up.</p>
+      <p style="margin-bottom:16px;">Before software engineering — <strong style="color:var(--os-white)">Kenya Revenue Authority</strong>, managing tickets, escalations, and cross-functional coordination at enterprise scale.</p>
+      <div class="tag-cloud">
+        <span class="chip hi">React.js</span><span class="chip hi">Node.js</span><span class="chip hi">MongoDB</span>
+        <span class="chip hi">JWT / OAuth</span><span class="chip">SSO / MFA</span><span class="chip">Express.js</span>
+        <span class="chip">Linux / Ubuntu</span><span class="chip">REST APIs</span><span class="chip">Tailwind</span>
+        <span class="chip">CI/CD</span><span class="chip">Vercel</span><span class="chip">Postman</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-n">5<span>+</span></div><div class="stat-l">Years Exp</div></div>
+        <div class="stat-box"><div class="stat-n">2<span>+</span></div><div class="stat-l">Projects</div></div>
+        <div class="stat-box"><div class="stat-n">3<span>+</span></div><div class="stat-l">Industries</div></div>
+        <div class="stat-box"><div class="stat-n">40<span>h</span></div><div class="stat-l">Per Week</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="win-resize" onmousedown="startResize(event,'win-about')"></div>
+</div>
+
+<!-- SKILLS WINDOW -->
+<div class="os-window" id="win-skills" style="width:660px;height:500px;top:80px;left:260px;">
+  <div class="win-title" onmousedown="startDrag(event,'win-skills')">
+    <div class="win-btns">
+      <div class="win-btn win-close" onclick="closeWindow('win-skills')"></div>
+      <div class="win-btn win-min" onclick="minWindow('win-skills')"></div>
+      <div class="win-btn win-max" onclick="maxWindow('win-skills')"></div>
+    </div>
+    <div class="win-name"><span class="win-icon-sm">⚡</span> Skills.json</div>
+  </div>
+  <div class="win-body">
+    <div class="wc">
+      <div class="dim-label">Tech Stack &amp; Capabilities</div>
+      <h2 style="margin-bottom:4px;">Skills<span class="accent">.</span>json</h2>
+      <div class="section-sep"></div>
+      <div class="skill-groups">
+        <div class="skill-group">
+          <div class="sg-title"><span class="sg-icon">🔐</span> Identity &amp; Auth</div>
+          <div class="skill-bars">
+            <div class="sbar-row"><span class="sbar-name">JWT</span><div class="sbar-track"><div class="sbar-fill" data-w="90"></div></div><span class="sbar-pct">90%</span></div>
+            <div class="sbar-row"><span class="sbar-name">OAuth 2.0</span><div class="sbar-track"><div class="sbar-fill" data-w="85"></div></div><span class="sbar-pct">85%</span></div>
+            <div class="sbar-row"><span class="sbar-name">M-Pesa API</span><div class="sbar-track"><div class="sbar-fill" data-w="88"></div></div><span class="sbar-pct">88%</span></div>
+            <div class="sbar-row"><span class="sbar-name">SSO / MFA</span><div class="sbar-track"><div class="sbar-fill" data-w="75"></div></div><span class="sbar-pct">75%</span></div>
+          </div>
+        </div>
+        <div class="skill-group">
+          <div class="sg-title"><span class="sg-icon">⚙️</span> Frontend</div>
+          <div class="skill-bars">
+            <div class="sbar-row"><span class="sbar-name">React.js</span><div class="sbar-track"><div class="sbar-fill" data-w="88"></div></div><span class="sbar-pct">88%</span></div>
+            <div class="sbar-row"><span class="sbar-name">JavaScript</span><div class="sbar-track"><div class="sbar-fill" data-w="90"></div></div><span class="sbar-pct">90%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Tailwind CSS</span><div class="sbar-track"><div class="sbar-fill" data-w="85"></div></div><span class="sbar-pct">85%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Vite</span><div class="sbar-track"><div class="sbar-fill" data-w="80"></div></div><span class="sbar-pct">80%</span></div>
+          </div>
+        </div>
+        <div class="skill-group">
+          <div class="sg-title"><span class="sg-icon">🛠</span> Backend</div>
+          <div class="skill-bars">
+            <div class="sbar-row"><span class="sbar-name">Node.js</span><div class="sbar-track"><div class="sbar-fill" data-w="87"></div></div><span class="sbar-pct">87%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Express.js</span><div class="sbar-track"><div class="sbar-fill" data-w="85"></div></div><span class="sbar-pct">85%</span></div>
+            <div class="sbar-row"><span class="sbar-name">MongoDB</span><div class="sbar-track"><div class="sbar-fill" data-w="83"></div></div><span class="sbar-pct">83%</span></div>
+            <div class="sbar-row"><span class="sbar-name">REST APIs</span><div class="sbar-track"><div class="sbar-fill" data-w="90"></div></div><span class="sbar-pct">90%</span></div>
+          </div>
+        </div>
+        <div class="skill-group">
+          <div class="sg-title"><span class="sg-icon">☁️</span> DevOps &amp; Tools</div>
+          <div class="skill-bars">
+            <div class="sbar-row"><span class="sbar-name">Git / GitHub</span><div class="sbar-track"><div class="sbar-fill" data-w="88"></div></div><span class="sbar-pct">88%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Vercel / Render</span><div class="sbar-track"><div class="sbar-fill" data-w="82"></div></div><span class="sbar-pct">82%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Linux / Ubuntu</span><div class="sbar-track"><div class="sbar-fill" data-w="80"></div></div><span class="sbar-pct">80%</span></div>
+            <div class="sbar-row"><span class="sbar-name">CI/CD</span><div class="sbar-track"><div class="sbar-fill" data-w="75"></div></div><span class="sbar-pct">75%</span></div>
+          </div>
+        </div>
+        <div class="skill-group">
+          <div class="sg-title"><span class="sg-icon">🏢</span> Enterprise Support</div>
+          <div class="skill-bars">
+            <div class="sbar-row"><span class="sbar-name">Ticket Mgmt</span><div class="sbar-track"><div class="sbar-fill" data-w="92"></div></div><span class="sbar-pct">92%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Escalation</span><div class="sbar-track"><div class="sbar-fill" data-w="90"></div></div><span class="sbar-pct">90%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Documentation</span><div class="sbar-track"><div class="sbar-fill" data-w="88"></div></div><span class="sbar-pct">88%</span></div>
+            <div class="sbar-row"><span class="sbar-name">SaaS Ops</span><div class="sbar-track"><div class="sbar-fill" data-w="85"></div></div><span class="sbar-pct">85%</span></div>
+          </div>
+        </div>
+        <div class="skill-group">
+          <div class="sg-title"><span class="sg-icon">🤖</span> AI &amp; Productivity</div>
+          <div class="skill-bars">
+            <div class="sbar-row"><span class="sbar-name">Claude AI</span><div class="sbar-track"><div class="sbar-fill" data-w="95"></div></div><span class="sbar-pct">95%</span></div>
+            <div class="sbar-row"><span class="sbar-name">Cursor AI</span><div class="sbar-track"><div class="sbar-fill" data-w="90"></div></div><span class="sbar-pct">90%</span></div>
+            <div class="sbar-row"><span class="sbar-name">ChatGPT</span><div class="sbar-track"><div class="sbar-fill" data-w="90"></div></div><span class="sbar-pct">90%</span></div>
+            <div class="sbar-row"><span class="sbar-name">AI/ML Basics</span><div class="sbar-track"><div class="sbar-fill" data-w="70"></div></div><span class="sbar-pct">70%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="win-resize" onmousedown="startResize(event,'win-skills')"></div>
+</div>
+
+<!-- EXPERIENCE WINDOW -->
+<div class="os-window" id="win-exp" style="width:580px;height:520px;top:70px;left:300px;">
+  <div class="win-title" onmousedown="startDrag(event,'win-exp')">
+    <div class="win-btns">
+      <div class="win-btn win-close" onclick="closeWindow('win-exp')"></div>
+      <div class="win-btn win-min" onclick="minWindow('win-exp')"></div>
+      <div class="win-btn win-max" onclick="maxWindow('win-exp')"></div>
+    </div>
+    <div class="win-name"><span class="win-icon-sm">📋</span> Experience.log</div>
+  </div>
+  <div class="win-body">
+    <div class="wc">
+      <div class="dim-label">Career Timeline</div>
+      <h2 style="margin-bottom:4px;">Experience<span class="accent">.log</span></h2>
+      <div class="section-sep"></div>
+      <div class="timeline">
+        <div class="exp-item">
+          <div class="exp-dot"></div>
+          <div class="exp-date">SEP 2022 – FEB 2025</div>
+          <div class="exp-role">Credit Officer</div>
+          <div class="exp-co">Kenya Revenue Authority (KRA) · Nairobi, Kenya</div>
+          <ul class="exp-list">
+            <li>Served as operational point of contact for credit and compliance issues — managing tickets, tracking resolution timelines, and coordinating across Finance, Legal, and Compliance in a structured escalation model.</li>
+            <li>Prepared executive-ready reports from complex data sources, translating technical findings into clear, decision-ready communications for senior leadership.</li>
+            <li>Proactively flagged account discrepancies and access-level anomalies before escalation through early detection and structured problem-solving.</li>
+            <li>Maintained meticulous audit trails across high-volume account operations, ensuring data accuracy and regulatory compliance.</li>
+          </ul>
+        </div>
+        <div class="exp-item">
+          <div class="exp-dot" style="background:var(--os-teal);box-shadow:0 0 10px rgba(0,201,167,.6);"></div>
+          <div class="exp-date">JAN 2021 – AUG 2022</div>
+          <div class="exp-role">Sales Executive</div>
+          <div class="exp-co">Pada Alarms &amp; Security Systems · Nairobi, Kenya</div>
+          <ul class="exp-list">
+            <li>Managed full B2B and B2C client lifecycles — onboarding, configuration walkthroughs, and post-sale support.</li>
+            <li>Served as liaison between clients and technical delivery teams, translating customer-facing issues into actionable briefs for internal engineers.</li>
+            <li>Built trusted relationships with enterprise stakeholders, managing expectations during complex or delayed rollouts.</li>
+          </ul>
+        </div>
+        <div class="exp-item">
+          <div class="exp-dot" style="background:var(--os-amber);box-shadow:0 0 10px rgba(245,166,35,.6);"></div>
+          <div class="exp-date">MAR 2019 – DEC 2019</div>
+          <div class="exp-role">Economist / Accountant</div>
+          <div class="exp-co">Bosongo Medical Center · Kisii, Kenya</div>
+          <ul class="exp-list">
+            <li>Prepared monthly financial reports and managed cash flows for a regional healthcare facility.</li>
+            <li>Implemented cost-control strategies and supported budgeting decisions in a regulated environment.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="win-resize" onmousedown="startResize(event,'win-exp')"></div>
+</div>
+
+<!-- PROJECTS WINDOW -->
+<div class="os-window" id="win-projects" style="width:700px;height:540px;top:65px;left:220px;">
+  <div class="win-title" onmousedown="startDrag(event,'win-projects')">
+    <div class="win-btns">
+      <div class="win-btn win-close" onclick="closeWindow('win-projects')"></div>
+      <div class="win-btn win-min" onclick="minWindow('win-projects')"></div>
+      <div class="win-btn win-max" onclick="maxWindow('win-projects')"></div>
+    </div>
+    <div class="win-name"><span class="win-icon-sm">🚀</span> Projects — /src</div>
+  </div>
+  <div class="win-body">
+    <div class="wc">
+      <div class="dim-label">Built &amp; Shipped</div>
+      <h2 style="margin-bottom:4px;">Projects<span class="accent">/</span>src</h2>
+      <div class="section-sep"></div>
+      <div class="proj-grid">
+        <div class="proj-card">
+          <div class="proj-num">PROJECT_01</div>
+          <div class="proj-name">Doti App</div>
+          <p class="proj-desc">Personal Finance &amp; Payments Platform with full JWT authentication and M-Pesa OAuth API integration. Deployed to Vercel with CI/CD pipeline managing endpoint configuration across staging and production environments.</p>
+          <div class="stack-row">
+            <span class="st">React.js</span><span class="st">Node.js</span><span class="st">Express</span>
+            <span class="st">MongoDB</span><span class="st">JWT</span><span class="st">M-Pesa API</span>
+            <span class="st">Tailwind</span><span class="st">Vite</span><span class="st">Vercel</span>
+          </div>
+          <a href="https://github.com/ItsSolomonHere" target="_blank" class="proj-link">→ View on GitHub</a>
+        </div>
+        <div class="proj-card">
+          <div class="proj-num">PROJECT_02</div>
+          <div class="proj-name">Safe Hire</div>
+          <p class="proj-desc">Multi-Role Worker-Client Marketplace with complex permission systems built on RESTful APIs and full CRUD operations. Directly applicable to identity management, access control configuration, and enterprise user onboarding.</p>
+          <div class="stack-row">
+            <span class="st">React.js</span><span class="st">Node.js</span><span class="st">Express</span>
+            <span class="st">MongoDB</span><span class="st">REST APIs</span><span class="st">RBAC</span>
+            <span class="st">CRUD</span>
+          </div>
+          <a href="https://github.com/ItsSolomonHere" target="_blank" class="proj-link">→ View on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="win-resize" onmousedown="startResize(event,'win-projects')"></div>
+</div>
+
+<!-- MEDIA WINDOW -->
+<div class="os-window" id="win-media" style="width:620px;height:460px;top:72px;left:240px;">
+  <div class="win-title" onmousedown="startDrag(event,'win-media')">
+    <div class="win-btns">
+      <div class="win-btn win-close" onclick="closeWindow('win-media')"></div>
+      <div class="win-btn win-min" onclick="minWindow('win-media')"></div>
+      <div class="win-btn win-max" onclick="maxWindow('win-media')"></div>
+    </div>
+    <div class="win-name"><span class="win-icon-sm">🎬</span> Portfolio.mp4 — Media Player</div>
+  </div>
+  <div class="win-body">
+    <div class="wc" style="display:flex;flex-direction:column;height:100%;">
+      <video id="port-video" class="media-video" src="portfolio-bg.mp4" preload="metadata"></video>
+      <div class="media-controls">
+        <button class="mc-btn" id="v-play" onclick="toggleVideo()" title="Play/Pause">▶</button>
+        <div class="mc-progress" id="v-progress" onclick="seekVideo(event)">
+          <div class="mc-fill" id="v-fill"></div>
+        </div>
+        <span class="mc-time" id="v-time">0:00 / 0:00</span>
+        <input type="range" class="mc-vol" id="v-vol" min="0" max="1" step="0.05" value="0.7" oninput="portVideo.volume=this.value">
+      </div>
+      <div style="margin-top:8px;">
+        <div class="dim-label">Now Playing</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--os-white);">Portfolio Showcase Reel</div>
+      </div>
+
+      <!-- AUDIO SECTION -->
+      <div style="margin-top:16px;background:rgba(0,0,0,.25);border:1px solid var(--os-border);border-radius:8px;padding:12px 14px;">
+        <div class="dim-label" style="margin-bottom:8px;">🎵 Background Track — Corporate</div>
+        <div class="media-controls" style="padding:0;">
+          <button class="mc-btn" id="a-play" onclick="toggleAudio()" title="Play/Pause">▶</button>
+          <div class="mc-progress" id="a-progress" onclick="seekAudio(event)">
+            <div class="mc-fill" id="a-fill"></div>
+          </div>
+          <span class="mc-time" id="a-time">0:00 / 0:00</span>
+          <input type="range" class="mc-vol" id="a-vol" min="0" max="1" step="0.05" value="0.5" oninput="bgAudio.volume=this.value">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="win-resize" onmousedown="startResize(event,'win-media')"></div>
+</div>
+
+<!-- TERMINAL WINDOW -->
+<div class="os-window" id="win-terminal" style="width:580px;height:420px;top:100px;left:280px;">
+  <div class="win-title" onmousedown="startDrag(event,'win-terminal')">
+    <div class="win-btns">
+      <div class="win-btn win-close" onclick="closeWindow('win-terminal')"></div>
+      <div class="win-btn win-min" onclick="minWindow('win-terminal')"></div>
+      <div class="win-btn win-max" onclick="maxWindow('win-terminal')"></div>
+    </div>
+    <div class="win-name"><span class="win-icon-sm">💻</span> Terminal — solomon@solomon-os</div>
+  </div>
+  <div class="win-body" style="background:#0a0b10;">
+    <div class="wc" style="padding:16px;">
+      <div id="term-output" style="font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:2;"></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--os-accent);">solomon@solomon-os:~$</span>
+        <input id="term-input" type="text" autocomplete="off" spellcheck="false"
+          style="flex:1;background:transparent;border:none;outline:none;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--os-white);caret-color:var(--os-accent);"
+          placeholder="type 'help' to start..." onkeydown="handleTerm(event)">
+      </div>
+    </div>
+  </div>
+  <div class="win-resize" onmousedown="startResize(event,'win-terminal')"></div>
+</div>
+
+<!-- CONTACT WINDOW -->
+<div class="os-window" id="win-contact" style="width:580px;height:520px;top:68px;left:250px;">
+  <div class="win-title" onmousedown="startDrag(event,'win-contact')">
+    <div class="win-btns">
+      <div class="win-btn win-close" onclick="closeWindow('win-contact')"></div>
+      <div class="win-btn win-min" onclick="minWindow('win-contact')"></div>
+      <div class="win-btn win-max" onclick="maxWindow('win-contact')"></div>
+    </div>
+    <div class="win-name"><span class="win-icon-sm">📬</span> Contact — Solomon Matogo</div>
+  </div>
+  <div class="win-body">
+    <div class="wc">
+      <div class="dim-label">Get In Touch</div>
+      <h2 style="margin-bottom:4px;">Contact<span class="accent">.sh</span></h2>
+      <div class="section-sep"></div>
+      <div class="avail-pill" style="margin-bottom:20px;"><div class="avail-dot"></div><span class="avail-txt">Open to Remote Roles · U.S. TZ Aligned</span></div>
+      <div class="contact-links">
+        <a href="mailto:solomonnyakwamaa@gmail.com" class="clink">
+          <div class="clink-icon">✉️</div>
+          <div><span class="clink-sub">Email</span><span class="clink-val">solomonnyakwamaa@gmail.com</span></div>
+        </a>
+        <a href="tel:+254722699322" class="clink">
+          <div class="clink-icon">📞</div>
+          <div><span class="clink-sub">Phone</span><span class="clink-val">+254 722 699 322</span></div>
+        </a>
+        <a href="https://www.linkedin.com/in/solomon-nyakwama-a18847222/" target="_blank" class="clink">
+          <div class="clink-icon">💼</div>
+          <div><span class="clink-sub">LinkedIn</span><span class="clink-val">solomon-nyakwama-a18847222</span></div>
+        </a>
+        <a href="https://github.com/ItsSolomonHere" target="_blank" class="clink">
+          <div class="clink-icon">🐙</div>
+          <div><span class="clink-sub">GitHub</span><span class="clink-val">ItsSolomonHere</span></div>
+        </a>
+      </div>
+      <div class="edu-block">
+        <div class="dim-label" style="margin-bottom:12px;">Education</div>
+        <div style="margin-bottom:14px;">
+          <div class="edu-role">Software Engineering – MERN Full-Stack</div>
+          <div class="edu-school">Power Learn Project (PLP) Academy · Completed Dec 2025</div>
+          <div class="edu-tags">
+            <span class="chip hi" style="font-size:.62rem;padding:3px 8px;">MERN Stack</span>
+            <span class="chip" style="font-size:.62rem;padding:3px 8px;">Blockchain</span>
+            <span class="chip" style="font-size:.62rem;padding:3px 8px;">AI/ML Fundamentals</span>
+          </div>
+        </div>
+        <div>
+          <div class="edu-role">Bachelor of Economics</div>
+          <div class="edu-school">The Technical University of Kenya · Graduated Dec 2022</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="win-resize" onmousedown="startResize(event,'win-contact')"></div>
+</div>
+
+<!-- DOCK -->
+<div id="dock">
+  <div class="dock-item" id="di-about" onclick="openWindow('win-about')">
+    <div class="dock-icon" style="background:linear-gradient(135deg,#7c6dfa,#a78bfa)">👨‍💻</div>
+    <div class="dock-dot"></div>
+    <div class="dock-tooltip">About Me</div>
+  </div>
+  <div class="dock-item" id="di-skills" onclick="openWindow('win-skills')">
+    <div class="dock-icon" style="background:linear-gradient(135deg,#00c9a7,#0ea5e9)">⚡</div>
+    <div class="dock-dot"></div>
+    <div class="dock-tooltip">Skills</div>
+  </div>
+  <div class="dock-item" id="di-exp" onclick="openWindow('win-exp')">
+    <div class="dock-icon" style="background:linear-gradient(135deg,#f5a623,#ef4444)">📋</div>
+    <div class="dock-dot"></div>
+    <div class="dock-tooltip">Experience</div>
+  </div>
+  <div class="dock-item" id="di-projects" onclick="openWindow('win-projects')">
+    <div class="dock-icon" style="background:linear-gradient(135deg,#10b981,#06b6d4)">🚀</div>
+    <div class="dock-dot"></div>
+    <div class="dock-tooltip">Projects</div>
+  </div>
+  <div class="dock-sep"></div>
+  <div class="dock-item" id="di-media" onclick="openWindow('win-media')">
+    <div class="dock-icon" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)">🎬</div>
+    <div class="dock-dot"></div>
+    <div class="dock-tooltip">Portfolio.mp4</div>
+  </div>
+  <div class="dock-item" id="di-terminal" onclick="openWindow('win-terminal')">
+    <div class="dock-icon" style="background:linear-gradient(135deg,#374151,#111827)">💻</div>
+    <div class="dock-dot"></div>
+    <div class="dock-tooltip">Terminal</div>
+  </div>
+  <div class="dock-sep"></div>
+  <div class="dock-item" id="di-contact" onclick="openWindow('win-contact')">
+    <div class="dock-icon" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">📬</div>
+    <div class="dock-dot"></div>
+    <div class="dock-tooltip">Contact</div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div id="notif">
+  <div class="notif-title" id="notif-title">Solomon.OS</div>
+  <div class="notif-body" id="notif-body">Welcome!</div>
+</div>
+
+<!-- AUDIO -->
+<audio id="bg-audio" src="portfolio-audio.mp3" preload="metadata"></audio>
+
+<script>
+// ── BOOT SEQUENCE ──
+const bootStatuses = ['Initializing kernel...','Loading assets...','Mounting filesystem...','Launching desktop...','Ready.'];
+let bsi = 0;
+const bootBar = document.getElementById('boot-bar');
+const bootStatus = document.getElementById('boot-status');
+const boot = document.getElementById('boot');
+setTimeout(()=>{ bootBar.style.width='100%'; },50);
+const bootInt = setInterval(()=>{
+  if(bsi < bootStatuses.length){ bootStatus.textContent = bootStatuses[bsi++]; }
+  else { clearInterval(bootInt); }
+},420);
+setTimeout(()=>{
+  boot.style.opacity='0';boot.style.transition='opacity .6s';
+  setTimeout(()=>{boot.style.display='none'; initOS();}, 600);
+},2600);
+
+// ── INIT ──
+function initOS(){
+  startClock(); startCanvas();
+  showNotif('Solomon.OS','Click any icon or dock item to open an app 👋');
+  setTimeout(()=> openWindow('win-about'), 400);
+}
+
+// ── CLOCK ──
+function startClock(){
+  const el=document.getElementById('menu-clock');
+  function tick(){
+    const n=new Date();
+    el.textContent=n.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});
+  }tick();setInterval(tick,1000);
+}
+
+// ── NOTIFICATION ──
+let notifTO;
+function showNotif(title,body){
+  document.getElementById('notif-title').textContent=title;
+  document.getElementById('notif-body').textContent=body;
+  const n=document.getElementById('notif');
+  n.classList.add('show');
+  clearTimeout(notifTO);
+  notifTO=setTimeout(()=>n.classList.remove('show'),3500);
+}
+
+// ── WINDOW MANAGEMENT ──
+let zBase=50;
+function openWindow(id){
+  const w=document.getElementById(id);
+  w.classList.add('open');
+  focusWindow(id);
+  updateDockState(id,true);
+  document.getElementById('desktop-hint').style.opacity='0';
+  // animate bars on skills open
+  if(id==='win-skills') setTimeout(animateBars,200);
+}
+function closeWindow(id){
+  document.getElementById(id).classList.remove('open');
+  updateDockState(id,false);
+}
+function minWindow(id){
+  const w=document.getElementById(id);
+  w.style.display='none'; // simple minimise
+}
+function maxWindow(id){
+  const w=document.getElementById(id);
+  const isMax=w.dataset.maxed==='1';
+  if(!isMax){
+    w.dataset.ox=w.style.left;w.dataset.oy=w.style.top;
+    w.dataset.ow=w.style.width;w.dataset.oh=w.style.height;
+    w.style.left='0';w.style.top='26px';
+    w.style.width='100vw';w.style.height='calc(100vh - 26px - 80px)';
+    w.dataset.maxed='1';
+  } else {
+    w.style.left=w.dataset.ox;w.style.top=w.dataset.oy;
+    w.style.width=w.dataset.ow;w.style.height=w.dataset.oh;
+    w.dataset.maxed='0';
+  }
+}
+function focusWindow(id){
+  document.querySelectorAll('.os-window').forEach(w=>w.classList.remove('active'));
+  const w=document.getElementById(id);
+  w.classList.add('active');
+  w.style.zIndex=++zBase;
+}
+document.querySelectorAll('.os-window').forEach(w=>{
+  w.addEventListener('mousedown',()=>focusWindow(w.id));
+});
+function updateDockState(winId,open){
+  const map={
+    'win-about':'di-about','win-skills':'di-skills','win-exp':'di-exp',
+    'win-projects':'di-projects','win-media':'di-media','win-terminal':'di-terminal','win-contact':'di-contact'
+  };
+  const di=document.getElementById(map[winId]);
+  if(di) di.classList.toggle('running',open);
+}
+
+// ── DRAG ──
+let drag=null;
+function startDrag(e,id){
+  if(e.target.classList.contains('win-btn')) return;
+  const w=document.getElementById(id);
+  focusWindow(id);
+  const startX=e.clientX, startY=e.clientY;
+  const origL=parseInt(w.style.left)||w.offsetLeft;
+  const origT=parseInt(w.style.top)||w.offsetTop;
+  function onMove(ev){
+    w.style.left=(origL+ev.clientX-startX)+'px';
+    w.style.top=Math.max(26,origT+ev.clientY-startY)+'px';
+  }
+  function onUp(){ document.removeEventListener('mousemove',onMove);document.removeEventListener('mouseup',onUp);}
+  document.addEventListener('mousemove',onMove);
+  document.addEventListener('mouseup',onUp);
+}
+
+// ── RESIZE ──
+function startResize(e,id){
+  e.stopPropagation();
+  const w=document.getElementById(id);
+  const sx=e.clientX,sy=e.clientY;
+  const sw=w.offsetWidth,sh=w.offsetHeight;
+  function onMove(ev){
+    w.style.width=Math.max(340,sw+ev.clientX-sx)+'px';
+    w.style.height=Math.max(240,sh+ev.clientY-sy)+'px';
+  }
+  function onUp(){document.removeEventListener('mousemove',onMove);document.removeEventListener('mouseup',onUp);}
+  document.addEventListener('mousemove',onMove);
+  document.addEventListener('mouseup',onUp);
+}
+
+// ── SKILL BARS ──
+function animateBars(){
+  document.querySelectorAll('.sbar-fill').forEach(b=>{
+    b.style.width=b.dataset.w+'%';
+  });
+}
+
+// ── VIDEO PLAYER ──
+const portVideo=document.getElementById('port-video');
+const vPlay=document.getElementById('v-play');
+const vFill=document.getElementById('v-fill');
+const vTime=document.getElementById('v-time');
+function fmt(s){const m=Math.floor(s/60),sec=Math.floor(s%60);return`${m}:${sec.toString().padStart(2,'0')}`;}
+portVideo.addEventListener('timeupdate',()=>{
+  if(!portVideo.duration)return;
+  vFill.style.width=(portVideo.currentTime/portVideo.duration*100)+'%';
+  vTime.textContent=`${fmt(portVideo.currentTime)} / ${fmt(portVideo.duration)}`;
+});
+portVideo.addEventListener('ended',()=>{ vPlay.textContent='▶'; });
+function toggleVideo(){
+  if(portVideo.paused){portVideo.play();vPlay.textContent='⏸';}
+  else{portVideo.pause();vPlay.textContent='▶';}
+}
+function seekVideo(e){
+  const r=document.getElementById('v-progress').getBoundingClientRect();
+  portVideo.currentTime=((e.clientX-r.left)/r.width)*portVideo.duration;
+}
+document.getElementById('v-vol').addEventListener('input',function(){portVideo.volume=this.value;});
+portVideo.volume=0.7;
+
+// ── AUDIO PLAYER ──
+const bgAudio=document.getElementById('bg-audio');
+const aPlay=document.getElementById('a-play');
+const aFill=document.getElementById('a-fill');
+const aTime=document.getElementById('a-time');
+bgAudio.addEventListener('timeupdate',()=>{
+  if(!bgAudio.duration)return;
+  aFill.style.width=(bgAudio.currentTime/bgAudio.duration*100)+'%';
+  aTime.textContent=`${fmt(bgAudio.currentTime)} / ${fmt(bgAudio.duration)}`;
+});
+bgAudio.addEventListener('ended',()=>{ aPlay.textContent='▶'; });
+function toggleAudio(){
+  if(bgAudio.paused){bgAudio.play();aPlay.textContent='⏸';}
+  else{bgAudio.pause();aPlay.textContent='▶';}
+}
+function seekAudio(e){
+  const r=document.getElementById('a-progress').getBoundingClientRect();
+  bgAudio.currentTime=((e.clientX-r.left)/r.width)*bgAudio.duration;
+}
+document.getElementById('a-vol').addEventListener('input',function(){bgAudio.volume=this.value;});
+bgAudio.volume=0.5;
+
+// ── TERMINAL ──
+const termOutput=document.getElementById('term-output');
+const termInput=document.getElementById('term-input');
+const commands={
+  help:`<span class="t-output">Available commands:
+  <span class="t-cmd">about</span>     — Who is Solomon?
+  <span class="t-cmd">skills</span>    — Tech stack & capabilities
+  <span class="t-cmd">projects</span>  — Shipped projects
+  <span class="t-cmd">contact</span>   — Get in touch
+  <span class="t-cmd">experience</span>— Career timeline
+  <span class="t-cmd">clear</span>     — Clear terminal
+  <span class="t-cmd">open &lt;app&gt;</span> — Open a window (about|skills|exp|projects|media|contact)</span>`,
+  about:`<span class="t-output">Solomon Nyakwama Matogo
+Role:     Full-Stack MERN Engineer + Enterprise IT Support
+Location: Nairobi, Kenya 🇰🇪
+Status:   <span class="teal">AVAILABLE</span> · 40hrs/wk · U.S. TZ aligned
+GitHub:   github.com/ItsSolomonHere</span>`,
+  skills:`<span class="t-output">Stack: React · Node.js · Express · MongoDB · JWT · OAuth
+Auth:  M-Pesa API · SSO · MFA · Token debugging
+Infra: Vercel · Render · Git · CI/CD · Linux/Ubuntu
+AI:    Claude · ChatGPT · Cursor AI (daily use)</span>`,
+  projects:`<span class="t-output">PROJECT_01: Doti App
+  → Personal Finance + Payments Platform
+  → JWT auth + M-Pesa OAuth integration
+  → Stack: MERN + Tailwind + Vite + Vercel
+
+PROJECT_02: Safe Hire
+  → Multi-role worker-client marketplace
+  → RBAC permission systems + RESTful APIs
+  → Stack: MERN + CRUD + REST</span>`,
+  experience:`<span class="t-output">2022–2025  Credit Officer @ KRA (Enterprise, Escalations)
+2021–2022  Sales Executive @ Pada Alarms (B2B/B2C)
+2019       Economist/Accountant @ Bosongo Medical</span>`,
+  contact:`<span class="t-output">Email:    solomonnyakwamaa@gmail.com
+Phone:    +254 722 699 322
+LinkedIn: /in/solomon-nyakwama-a18847222
+GitHub:   github.com/ItsSolomonHere</span>`,
+};
+function termPrint(html){
+  termOutput.innerHTML+=html+'<br>';
+  termOutput.parentElement.scrollTop=termOutput.parentElement.scrollHeight;
+}
+function handleTerm(e){
+  if(e.key!=='Enter')return;
+  const val=termInput.value.trim().toLowerCase();
+  termPrint(`<span class="t-prompt">solomon@solomon-os:~$</span> <span class="t-cmd">${termInput.value.trim()}</span>`);
+  termInput.value='';
+  if(val==='clear'){termOutput.innerHTML='';return;}
+  if(val.startsWith('open ')){
+    const app=val.replace('open ','');
+    const map={about:'win-about',skills:'win-skills',exp:'win-exp',projects:'win-projects',media:'win-media',contact:'win-contact'};
+    if(map[app]){openWindow(map[app]);termPrint(`<span class="t-output">Opening ${app}...</span>`);}
+    else termPrint(`<span style="color:var(--os-red)">Error: App '${app}' not found. Try: about|skills|exp|projects|media|contact</span>`);
+    return;
+  }
+  if(commands[val]) termPrint(commands[val]);
+  else termPrint(`<span style="color:var(--os-red)">Command not found: ${val}. Type 'help' for available commands.</span>`);
+}
+// initial greeting
+setTimeout(()=>{
+  termPrint(`<span class="t-output">Solomon.OS v2025 — Portfolio Terminal
+Type <span class="t-cmd">help</span> for available commands.</span>`);
+},200);
+
+// ── PARTICLE CANVAS ──
+function startCanvas(){
+  const cv=document.getElementById('bg-canvas');
+  const ctx=cv.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  class Pt{
+    constructor(){this.reset();}
+    reset(){
+      this.x=Math.random()*W;this.y=Math.random()*H;
+      this.vx=(Math.random()-.5)*.35;this.vy=(Math.random()-.5)*.35;
+      this.r=Math.random()*1.5+.5;this.a=Math.random()*.5+.1;
+    }
+    update(){
+      this.x+=this.vx;this.y+=this.vy;
+      if(this.x<0||this.x>W||this.y<0||this.y>H) this.reset();
+    }
+    draw(){
+      ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(124,109,250,${this.a})`;ctx.fill();
+    }
+  }
+  for(let i=0;i<110;i++) pts.push(new Pt());
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{p.update();p.draw();});
+    for(let i=0;i<pts.length;i++){
+      for(let j=i+1;j<pts.length;j++){
+        const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if(d<120){
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);
+          ctx.strokeStyle=`rgba(124,109,250,${.08*(1-d/120)})`;
+          ctx.lineWidth=.6;ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }loop();
+}
+</script>
+</body>
+</html>
